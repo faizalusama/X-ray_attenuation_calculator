@@ -75,6 +75,14 @@ _(agent · branch · date · item)_
     by 1 ulp: a deliberate, documented physics-output change for the owner to
     decide. Until then, reproduce the reference with
     `OPENBLAS_CORETYPE=Haswell`.
+14. **`tools/manifest.py` records the interface audit report and reorders on
+    Linux.** `tools/ui_audit.py` writes `ui-audit-report.json` to the project
+    root; it is git-ignored but not in `tools/_tree.py`'s exclusions, so after
+    an audit `manifest.py verify` reports it as added and `write` records it.
+    `project_files` sorts `Path` objects, which compare case-insensitively on
+    Windows and case-sensitively on POSIX, so `write` on Linux moves `LICENSE`,
+    `README.md` and similar lines (digests unchanged). Fix: exclude the report
+    name and sort by `as_posix().lower()` (or `casefold()`), with a test.
 
 ## Done
 
