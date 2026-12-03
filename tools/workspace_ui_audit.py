@@ -200,6 +200,39 @@ def check_probe_figure_export(page: Any, checks: list[dict[str, Any]], filename:
            live_markup == svg.evaluate("el => el.outerHTML"))
 
 
+def check_pdf_comparison_import(page: Any, checks: list[dict[str, Any]]) -> None:
+    page.locator("#st-tool").select_option("pdf_window")
+    page.wait_for_function("() => document.querySelector('#st-output').dataset.tool === 'pdf_window'")
+    box = page.locator('[data-st-tool="pdf_window"] textarea[data-arg="sq_data"]')
+    chooser = page.get_by_label("Import normalized S(Q) CSV", exact=True)
+    csv = box.input_value().replace("0.1,1.4", "0.1,1.3")
+    status = page.locator("#st-pdf-window-import-status")
+
+    def valid_result(response: Any) -> bool:
+        if not response.ok or not response.url.endswith("/api/scattering-tools"):
+            return False
+        request = response.request.post_data_json
+        return isinstance(request, dict) and bool(request.get("tool") == "pdf_window" and request.get("sq_data") == csv)
+
+    with page.expect_response(valid_result) as file_result:
+        chooser.set_input_files({"name": "normalized.csv", "mimeType": "text/csv", "buffer": csv.encode("utf-8")})
+    record(checks, "pdf-comparison-file-import", box.input_value() == csv and
+           chooser.input_value() == "" and status.inner_text() == "Loaded normalized.csv.")
+    with page.expect_response(valid_result) as paste_result:
+        box.evaluate("(el, text) => { el.value = text; el.dispatchEvent(new Event('input', {bubbles:true})); }", csv)
+    answer = file_result.value.json()
+    curves = answer["data"]
+    record(checks, "pdf-comparison-import-paste-parity", answer == paste_result.value.json() and
+           len(curves["g_a_inv_angstrom2"]) == len(curves["g_b_inv_angstrom2"]) > 0)
+    page.wait_for_function("() => document.querySelector('#st-output').dataset.tool === 'pdf_window'")
+    chooser.set_input_files({"name": "invalid-utf8.csv", "mimeType": "text/csv", "buffer": bytes([255])})
+    page.wait_for_function("() => document.querySelector('#st-pdf-window-import-status').textContent.includes('UTF-8')")
+    record(checks, "pdf-comparison-invalid-file-keeps-results", box.input_value() == csv and
+           page.locator("#st-output").get_attribute("data-tool") == "pdf_window" and
+           page.locator("#st-export").is_enabled())
+    overflow(page, checks, "pdf-comparison-import")
+
+
 def exercise_live_probes(page: Any, checks: list[dict[str, Any]], capture: Callable[[str], None]) -> None:
     tool = page.locator("#st-tool")
     tool.select_option("guinier")
@@ -374,6 +407,7 @@ def exercise(page: Any, checks: list[dict[str, Any]], capture: Callable[[str], N
 
     exercise_technique_guide(page, checks)
     exercise_live_probes(page, checks, capture)
+    check_pdf_comparison_import(page, checks)
 
     # Diagrams use actual tool results; sliders must update their numerical inputs.
     page.locator("#tab-tools").click()

@@ -97,6 +97,12 @@
       $('[data-st-tool="guinier"] [data-arg="intensity_data"]'),
       $("#st-guinier-import-status")
     );
+    globalThis.WorkbenchGuinierFileImport?.install(
+      $("#st-pdf-window-file"),
+      $('[data-st-tool="pdf_window"] textarea[data-arg="sq_data"]'),
+      $("#st-pdf-window-import-status"),
+      {dataLabel: "S(Q) data"}
+    );
     schematics = window.TechniqueSchematics.create($("#st-schematic"), (field, value) => {
       const input = document.querySelector('[data-st-tool="' + $("#st-tool").value + '"] [data-arg="' + field + '"]');
       input.value = value;

@@ -634,7 +634,7 @@ and populated browser audits for both tasks.
 
 ### Next eligible task
 
-- I4, READY, `codex/pdf-comparison-file-import`. The PDF Qmax comparison
+- I4, ACCEPTED, `codex/pdf-comparison-file-import`. The PDF Qmax comparison
   currently accepts pasted normalized S(Q). Reuse the local file-reading
   logic for its q,S CSV input. Worker owns only
   `static/guinier-file-import.js` and `tests/test_guinier_file_import.cjs`
@@ -642,3 +642,30 @@ and populated browser audits for both tasks.
   current Guinier import behavior. Verify both Qmax results against the
   same pasted text, file-size handling and manual-edit precedence. The
   coordinator owns shared tool wiring, generated files and browser checks.
+
+## Daily integration - 3 December 2026
+
+- Accepted I4 from `codex/pdf-comparison-file-import` (b15c5a5). The PDF
+  Qmax comparison imports local UTF-8 q,S data into its editable field.
+  It uses the same calculation path as pasted text. Both resulting PDF
+  curves matched exactly for identical input. Failed reads preserve the
+  existing data and results. A newer file choice or manual edit takes
+  precedence over a pending read.
+- The worktree and serial integration passed pytest, Ruff, strict mypy,
+  Node, asset stamps, manifest verification and the pinned native digest.
+  The populated browser audit tests the labelled file input, upload and
+  paste parity, invalid UTF-8 recovery and narrow-screen layout. No worker
+  branch was rejected and the review queue is clear.
+- Starting revision d033f04 passed all 22 checks. PR8 is separate routine
+  work. [Current draft checks](https://github.com/faizalusama/X-ray_attenuation_calculator/pull/7/checks)
+
+### Next eligible task
+
+- I5, READY, `codex/pdf-transform-file-reader`. The single S(Q) to G(r)
+  transform still has a separate asynchronous file handler that can
+  replace a newer edit. Move it to the same local CSV reader as the Qmax
+  comparison. Worker owns only `static/scattering-tools.js` and
+  `tests/test_guinier_file_import.cjs`. Check that a pending read yields
+  to a new file, manual edit or analytic demonstration, and that identical
+  data still produces identical transform results. The coordinator owns
+  shared markup, generated files and populated browser audits.

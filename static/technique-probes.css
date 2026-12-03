@@ -1,13 +1,13 @@
-#view-tools .guinier-file-field {
+#view-tools .technique-file-field {
   grid-column: 1 / -1;
   min-width: 0;
 }
-#view-tools #st-guinier-file {
+#view-tools .technique-file-field input[type="file"] {
   max-width: 100%;
   min-height: 36px;
   font-size: 14px;
 }
-#view-tools #st-guinier-import-status {
+#view-tools .technique-file-status {
   color: var(--wb-ink);
   font-size: 14px;
   line-height: 1.5;
