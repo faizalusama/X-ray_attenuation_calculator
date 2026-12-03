@@ -60,6 +60,21 @@ _(agent · branch · date · item)_
     scheduled CI run, or a job that installs `requirements-lock.txt` beside the
     unpinned one, would separate "upstream moved" from "our change broke it".
     Workflow changes are the owner's decision.
+13. **The documented mean transmitted energy is not bit-reproducible across
+    CPUs.** `physics.py` forms the spectral means with `np.dot`, which OpenBLAS
+    dispatches to a CPU-specific kernel. On an AVX-512 machine (numpy 2.5.5 and
+    2.5.3, scipy-openblas 0.3.34, Python 3.13, XrayDB 4.5.8 or 4.6.2),
+    `examples/borosilicate-multilayer.json` gives `mean_energy_out_keV`
+    44.189562006464314 with the default kernel and with
+    `OPENBLAS_CORETYPE=SkylakeX` or `Prescott`, but the documented
+    44.18956200646431 with `Haswell` or `Sandybridge` (1 ulp apart).
+    Transmission and target thickness scale were identical under all four.
+    Replacing the three `np.dot` reductions with `math.fsum` makes the result
+    hardware-independent but yields 44.189562006464314, so it would move the
+    value in `docs/VALIDATION.md` and `examples/verified-example-result.json`
+    by 1 ulp: a deliberate, documented physics-output change for the owner to
+    decide. Until then, reproduce the reference with
+    `OPENBLAS_CORETYPE=Haswell`.
 
 ## Done
 
