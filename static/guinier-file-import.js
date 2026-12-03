@@ -1,9 +1,9 @@
 "use strict";
 (function () {
-  // Match the character limit in xray_workbench/guinier.py and bound file reads.
+  // Match the Guinier and PDF Qmax comparison character limit and bound file reads.
   const maxSize = 800_000;
 
-  function install(input, textarea, status) {
+  function install(input, textarea, status, {dataLabel} = {}) {
     let revision = 0;
     textarea.addEventListener("input", () => { revision++; });
     input.addEventListener("change", async () => {
@@ -36,7 +36,7 @@
         return;
       }
       if (text.length > maxSize) {
-        fail("Intensity data must be at most 800,000 characters.");
+        fail((dataLabel ?? "Intensity data") + " must be at most 800,000 characters.");
         return;
       }
       if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/.test(text)) {
@@ -44,7 +44,7 @@
         return;
       }
       if (!text.trim()) {
-        fail("The file contains no intensity text.");
+        fail(dataLabel ? "The file contains no " + dataLabel + "." : "The file contains no intensity text.");
         return;
       }
 
