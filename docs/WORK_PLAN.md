@@ -661,7 +661,7 @@ and populated browser audits for both tasks.
 
 ### Next eligible task
 
-- I5, READY, `codex/pdf-transform-file-reader`. The single S(Q) to G(r)
+- I5, ACCEPTED, `codex/pdf-transform-file-reader`. The single S(Q) to G(r)
   transform still has a separate asynchronous file handler that can
   replace a newer edit. Move it to the same local CSV reader as the Qmax
   comparison. Worker owns only `static/scattering-tools.js` and
@@ -669,3 +669,29 @@ and populated browser audits for both tasks.
   to a new file, manual edit or analytic demonstration, and that identical
   data still produces identical transform results. The coordinator owns
   shared markup, generated files and populated browser audits.
+
+
+## Daily integration - 5 December 2026
+
+- Accepted I5 from `codex/pdf-transform-file-reader` (cda2aa4). The PDF transform uses the same
+  local UTF-8 reader as the Qmax comparison. A newer file, text edit or
+  analytic demonstration takes precedence over a pending read. Invalid
+  files leave the current input and results available.
+- Review checks compare imported and pasted data, including a
+  UTF-8 byte order mark, through the native transform and CSV and JSON
+  exports. The populated browser audit checks the labelled chooser,
+  result parity, invalid-file recovery, keyboard demo and reflow.
+- The worker and integration passed pytest, Ruff, strict mypy, Node,
+  generated asset and manifest verification and the pinned native digest.
+  No worker branch was rejected. The review queue is clear.
+- Starting revision fc9be40 passed all 22 reported checks.
+  [Current draft checks](https://github.com/faizalusama/X-ray_attenuation_calculator/pull/7/checks)
+
+### Next eligible task
+
+- I6, READY, `codex/technique-file-status`. An imported filename or read error can stay
+  visible after the text is edited. Clear stale status when the text
+  changes and preserve the announcement when a file loads successfully.
+  Worker owns only `static/guinier-file-import.js` and `tests/test_guinier_file_import.cjs`. Test manual edits, keyboard
+  demos, subsequent file choices and older reads completing out of order.
+  Recheck Guinier, PDF transform and Qmax comparison in the browser.

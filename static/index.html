@@ -31,7 +31,7 @@
   <script src="/static/guinier-probe.js?v=219fd85e0f1c" defer></script>
   <script src="/static/tomo-view-probe.js?v=f56dd0ee63c6" defer></script>
   <script src="/static/probe-figure-export.js?v=67cec82aaf1d" defer></script>
-  <script src="/static/scattering-tools.js?v=386fafce67ad" defer></script>
+  <script src="/static/scattering-tools.js?v=06e72ccb8022" defer></script>
   <script src="/static/comparison.js?v=8682d5162348" defer></script>
   <script src="/static/scattering.js?v=5fd0dcbc74dc" defer></script>
   <script src="/static/materials.js?v=4ff756081d4f" defer></script>
@@ -251,7 +251,12 @@
               <label>Open beam / flat (counts)<input type="number" data-arg="flat_counts" value="1050" min="0" step="any"></label>
               <label>Dark (counts)<input type="number" data-arg="dark_counts" value="50" min="0" step="any"></label>
             </div>
-            <div data-st-tool="pdf" class="ts-controls" hidden><p>Supply already normalized S(Q); this is a finite-range transform, not raw-data reduction.</p><label>Import q,S CSV<input type="file" id="st-sq-file" accept=".csv,.txt,text/csv"></label><label>q (Å⁻¹), S(Q) CSV<textarea data-arg="sq_data" id="st-sq-data" rows="7" placeholder="q,S"></textarea></label><label>Window<select data-arg="window"><option value="none">None</option><option value="lorch">Lorch</option></select></label><label>Maximum r (Å)<input type="number" data-arg="r_max_angstrom" value="20" min="0.01" max="1000" step="any"></label><label>r grid points<input type="number" data-arg="r_points" value="501" min="3" max="4000" step="1"></label><button id="st-demo-pdf" type="button" class="button outline">Load analytic damped-sine demo</button></div><div data-st-tool="powder" class="ts-controls" hidden><p>Default: diamond-Si demonstration. Supply all unit-cell sites; no symmetry expansion.</p><label>Lattice a,b,c (Å), α,β,γ (°)<input type="text" data-arg="lattice" value="5.431,5.431,5.431,90,90,90"></label><label>Maximum |h|, |k|, |l|<input type="number" data-arg="hkl_max" value="4" min="1" max="8" step="1"></label><label>Maximum 2θ (°)<input type="number" data-arg="two_theta_max_deg" value="120" min="1" max="179" step="any"></label><label>Atoms: element,x,y,z,occupancy,B (Å²)<textarea data-arg="atoms" rows="9">Si,0,0,0,1,0
+            <div data-st-tool="pdf" class="ts-controls" hidden><p>Supply already normalized S(Q); this is a finite-range transform, not raw-data reduction.</p>
+<div class="technique-file-field">
+<label>Import q,S CSV<input type="file" id="st-sq-file" accept=".csv,.txt,text/csv,text/plain"></label>
+<p class="technique-file-status" id="st-sq-import-status" role="status" aria-atomic="true"></p>
+</div>
+<label>q (Å⁻¹), S(Q) CSV<textarea data-arg="sq_data" id="st-sq-data" rows="7" placeholder="q,S"></textarea></label><label>Window<select data-arg="window"><option value="none">None</option><option value="lorch">Lorch</option></select></label><label>Maximum r (Å)<input type="number" data-arg="r_max_angstrom" value="20" min="0.01" max="1000" step="any"></label><label>r grid points<input type="number" data-arg="r_points" value="501" min="3" max="4000" step="1"></label><button id="st-demo-pdf" type="button" class="button outline">Load analytic damped-sine demo</button></div><div data-st-tool="powder" class="ts-controls" hidden><p>Default: diamond-Si demonstration. Supply all unit-cell sites; no symmetry expansion.</p><label>Lattice a,b,c (Å), α,β,γ (°)<input type="text" data-arg="lattice" value="5.431,5.431,5.431,90,90,90"></label><label>Maximum |h|, |k|, |l|<input type="number" data-arg="hkl_max" value="4" min="1" max="8" step="1"></label><label>Maximum 2θ (°)<input type="number" data-arg="two_theta_max_deg" value="120" min="1" max="179" step="any"></label><label>Atoms: element,x,y,z,occupancy,B (Å²)<textarea data-arg="atoms" rows="9">Si,0,0,0,1,0
 Si,0,0.5,0.5,1,0
 Si,0.5,0,0.5,1,0
 Si,0.5,0.5,0,1,0

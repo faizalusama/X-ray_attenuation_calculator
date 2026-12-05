@@ -233,6 +233,54 @@ def check_pdf_comparison_import(page: Any, checks: list[dict[str, Any]]) -> None
     overflow(page, checks, "pdf-comparison-import")
 
 
+def check_pdf_transform_import(page: Any, checks: list[dict[str, Any]]) -> None:
+    box = page.locator("#st-sq-data")
+    chooser = page.get_by_label("Import q,S CSV", exact=True)
+    status = page.locator("#st-sq-import-status")
+    csv = "q,S\n0,1.8\n0.1,1.4\n0.2,1.15\n0.3,1.05\n0.4,1.02\n0.5,1.01"
+
+    def result_for_csv(response: Any) -> bool:
+        if not response.ok or not response.url.endswith("/api/scattering-tools"):
+            return False
+        request = response.request.post_data_json
+        return isinstance(request, dict) and bool(request.get("tool") == "pdf" and request.get("sq_data") == csv)
+
+    with page.expect_response(result_for_csv) as from_file:
+        chooser.set_input_files({"name": "normalized.csv", "mimeType": "text/csv",
+                                 "buffer": ("\ufeff" + csv).encode("utf-8")})
+    record(checks, "pdf-transform-imports-bom", box.input_value().lstrip("\ufeff") == csv and
+           chooser.input_value() == "" and status.inner_text() == "Loaded normalized.csv.")
+    with page.expect_response(result_for_csv) as from_paste:
+        box.evaluate("(el, csv) => { el.value = csv; el.dispatchEvent(new Event('input', {bubbles: true})); }", csv)
+    record(checks, "pdf-transform-import-paste-parity", from_file.value.json() == from_paste.value.json())
+    page.wait_for_function("document.querySelector('#st-output').dataset.tool === 'pdf'")
+    chooser.set_input_files({"name": "invalid-utf8.csv", "mimeType": "text/csv", "buffer": bytes([255])})
+    page.wait_for_function("document.querySelector('#st-sq-import-status').textContent.includes('UTF-8')")
+    record(checks, "pdf-transform-invalid-file-keeps-results",
+           box.input_value() == csv and page.locator("#st-export").is_enabled())
+
+    # Pause one native file read while the keyboard activates the demo.
+    page.evaluate("""() => {
+        const read = File.prototype.arrayBuffer;
+        File.prototype.arrayBuffer = function() {
+            if (this.name !== "delayed.csv") return read.call(this);
+            File.prototype.arrayBuffer = read;
+            return new Promise(resolve => {
+                window.finishPdfImport = async () => { resolve(await read.call(this)); };
+            });
+        };
+    }""")
+    chooser.set_input_files({"name": "delayed.csv", "mimeType": "text/csv", "buffer": csv.encode("utf-8")})
+    page.wait_for_function("typeof window.finishPdfImport === 'function'")
+    page.locator("#st-demo-pdf").press("Enter")
+    demo = box.input_value()
+    page.evaluate("async () => { await window.finishPdfImport(); delete window.finishPdfImport; }")
+    record(checks, "pdf-transform-demo-wins-over-late-read",
+           demo.startswith("q,S\n") and len(demo.splitlines()) == 4002 and box.input_value() == demo and
+           "delayed.csv" not in status.inner_text())
+    overflow(page, checks, "pdf-transform-file-import")
+
+
 def exercise_live_probes(page: Any, checks: list[dict[str, Any]], capture: Callable[[str], None]) -> None:
     tool = page.locator("#st-tool")
     tool.select_option("guinier")
@@ -485,7 +533,7 @@ def exercise(page: Any, checks: list[dict[str, Any]], capture: Callable[[str], N
     capture("optics-schematic")
     overflow(page, checks, "optics-schematic")
     page.locator("#st-tool").select_option("pdf")
-    page.locator("#st-demo-pdf").click()
+    check_pdf_transform_import(page, checks)
     page.wait_for_function("() => document.querySelector('#st-output').dataset.tool === 'pdf'")
     page.locator("#sg-probe").focus()
     page.locator("#sg-probe").press("End")
