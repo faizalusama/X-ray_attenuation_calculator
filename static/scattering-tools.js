@@ -80,6 +80,8 @@
     document.querySelectorAll('[data-st-tool="' + tool + '"] [data-arg]').forEach(input => {
       payload[input.dataset.arg] = input.type === "checkbox" ? input.checked : (input.type === "number" || input.hasAttribute("data-number")) ? (input.value.trim() === "" ? null : Number(input.value)) : input.value;
     });
+    // File.text() used to discard a leading UTF-8 BOM before this parser saw it.
+    if (tool === "pdf") payload.sq_data = payload.sq_data.replace(/^\uFEFF/, "");
     $("#st-status").textContent = "Calculating…";
     try {
       const response = await fetch("/api/scattering-tools", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
@@ -103,22 +105,22 @@
       $("#st-pdf-window-import-status"),
       {dataLabel: "S(Q) data"}
     );
+    const pdfData = $("#st-sq-data"), pdfImportStatus = $("#st-sq-import-status");
+    if (pdfImportStatus) {
+      globalThis.WorkbenchGuinierFileImport?.install(
+        $("#st-sq-file"), pdfData, pdfImportStatus, {dataLabel: "S(Q) data"}
+      );
+    }
     schematics = window.TechniqueSchematics.create($("#st-schematic"), (field, value) => {
       const input = document.querySelector('[data-st-tool="' + $("#st-tool").value + '"] [data-arg="' + field + '"]');
       input.value = value;
       input.dispatchEvent(new Event("input", {bubbles: true}));
     });
-    $("#st-sq-file").addEventListener("change", async event => {
-      const file = event.target.files[0]; if (!file) return;
-      try {
-        if (file.size > 800000) throw new Error("S(Q) CSV must be smaller than 800,000 bytes.");
-        $("#st-sq-data").value = await file.text(); invalidate(); schedule();
-      } catch (exception) { $("#st-status").textContent = exception.message; }
-      finally { event.target.value = ""; }
-    });
     $("#st-demo-pdf").addEventListener("click", () => {
       const rows = Array.from({length: 4001}, (_,i) => { const q = i/100; return q + "," + (1 + (q === 0 ? 3 : Math.exp(-q)*Math.sin(3*q)/q)); });
-      $("#st-sq-data").value = "q,S\n" + rows.join("\n"); invalidate(); schedule();
+      pdfData.value = "q,S\n" + rows.join("\n");
+      if (pdfImportStatus) pdfImportStatus.textContent = "";
+      pdfData.dispatchEvent(new Event("input", {bubbles: true}));
     });
     $("#st-tool").addEventListener("change", () => { invalidate(); schedule(); });
     $("#st-controls").addEventListener("input", event => {
