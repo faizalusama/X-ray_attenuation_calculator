@@ -4,6 +4,7 @@
 - Owner review of draft PR7; publishing approval remains pending.
 
 ## Completed
+- Codex, 2026-12-06: clear stale file import messages after edits in Guinier and both PDF tools. See WORK_PLAN.md.
 - Codex, 2026-12-05: shared local CSV import for the PDF transform. See WORK_PLAN.md.
 - Codex, 2026-12-03: local normalized S(Q) CSV import for the PDF Qmax comparison. See WORK_PLAN.md.
 - Codex, 2026-11-27: standalone SVG downloads for the Guinier and tomography probes. See WORK_PLAN.md.

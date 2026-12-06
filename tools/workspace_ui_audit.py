@@ -224,12 +224,15 @@ def check_pdf_comparison_import(page: Any, checks: list[dict[str, Any]]) -> None
     curves = answer["data"]
     record(checks, "pdf-comparison-import-paste-parity", answer == paste_result.value.json() and
            len(curves["g_a_inv_angstrom2"]) == len(curves["g_b_inv_angstrom2"]) > 0)
+    record(checks, "pdf-comparison-edit-clears-loaded-status", status.inner_text() == "")
     page.wait_for_function("() => document.querySelector('#st-output').dataset.tool === 'pdf_window'")
     chooser.set_input_files({"name": "invalid-utf8.csv", "mimeType": "text/csv", "buffer": bytes([255])})
     page.wait_for_function("() => document.querySelector('#st-pdf-window-import-status').textContent.includes('UTF-8')")
     record(checks, "pdf-comparison-invalid-file-keeps-results", box.input_value() == csv and
            page.locator("#st-output").get_attribute("data-tool") == "pdf_window" and
            page.locator("#st-export").is_enabled())
+    box.fill(csv + "\n")
+    record(checks, "pdf-comparison-edit-clears-file-error", status.inner_text() == "")
     overflow(page, checks, "pdf-comparison-import")
 
 
@@ -253,6 +256,7 @@ def check_pdf_transform_import(page: Any, checks: list[dict[str, Any]]) -> None:
     with page.expect_response(result_for_csv) as from_paste:
         box.evaluate("(el, csv) => { el.value = csv; el.dispatchEvent(new Event('input', {bubbles: true})); }", csv)
     record(checks, "pdf-transform-import-paste-parity", from_file.value.json() == from_paste.value.json())
+    record(checks, "pdf-transform-edit-clears-loaded-status", status.inner_text() == "")
     page.wait_for_function("document.querySelector('#st-output').dataset.tool === 'pdf'")
     chooser.set_input_files({"name": "invalid-utf8.csv", "mimeType": "text/csv", "buffer": bytes([255])})
     page.wait_for_function("document.querySelector('#st-sq-import-status').textContent.includes('UTF-8')")
@@ -277,7 +281,7 @@ def check_pdf_transform_import(page: Any, checks: list[dict[str, Any]]) -> None:
     page.evaluate("async () => { await window.finishPdfImport(); delete window.finishPdfImport; }")
     record(checks, "pdf-transform-demo-wins-over-late-read",
            demo.startswith("q,S\n") and len(demo.splitlines()) == 4002 and box.input_value() == demo and
-           "delayed.csv" not in status.inner_text())
+           status.inner_text() == "")
     overflow(page, checks, "pdf-transform-file-import")
 
 
@@ -296,13 +300,16 @@ def exercise_live_probes(page: Any, checks: list[dict[str, Any]], capture: Calla
     intensity = page.locator('[data-st-tool=guinier] [data-arg=intensity_data]')
     imported = intensity.input_value().replace("0.992", "0.994")
     chooser = page.locator("#st-guinier-file")
+    status = page.locator("#st-guinier-import-status")
     with page.expect_response(lambda r: r.url.endswith("/api/scattering-tools") and r.ok) as from_file:
         chooser.set_input_files({"name": "guinier.csv", "mimeType": "text/csv", "buffer": imported.encode()})
-    record(checks, "guinier-file-import", intensity.input_value() == imported and chooser.input_value() == "")
+    record(checks, "guinier-file-import", intensity.input_value() == imported and
+           chooser.input_value() == "" and status.inner_text() == "Loaded guinier.csv.")
     with page.expect_response(lambda r: r.url.endswith("/api/scattering-tools") and r.ok) as from_paste:
         intensity.evaluate("(el, text) => { el.value = text; el.dispatchEvent(new Event('input', {bubbles:true})); }",
                            imported)
     record(checks, "guinier-import-matches-paste", from_file.value.json() == from_paste.value.json())
+    record(checks, "guinier-edit-clears-loaded-status", status.inner_text() == "")
     guinier.wait_for(state="visible")
     guinier.press("End")
     check_probe_figure_export(page, checks, "guinier-residual-probe.svg", "Guinier residuals vs. q² (Å⁻²)")

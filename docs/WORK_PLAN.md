@@ -689,9 +689,35 @@ and populated browser audits for both tasks.
 
 ### Next eligible task
 
-- I6, READY, `codex/technique-file-status`. An imported filename or read error can stay
+- I6, ACCEPTED, `codex/technique-file-status`. An imported filename or read error can stay
   visible after the text is edited. Clear stale status when the text
   changes and preserve the announcement when a file loads successfully.
   Worker owns only `static/guinier-file-import.js` and `tests/test_guinier_file_import.cjs`. Test manual edits, keyboard
   demos, subsequent file choices and older reads completing out of order.
   Recheck Guinier, PDF transform and Qmax comparison in the browser.
+
+## Daily integration - 6 December 2026
+
+- Accepted I6 from `codex/technique-file-status` (b109d6d). Guinier, PDF transform and Qmax
+  comparison retain the successful file announcement until the data is
+  edited. Editing clears the previous filename or read error. An older
+  read cannot restore a message or replace the current data.
+- The new checks reproduced four stale-message failures on the starting
+  revision at 375 px. The reviewed worker passed all four in Chromium.
+  Node covers subsequent successful import, delayed success and failure,
+  and exact native results for identical pasted and imported data.
+- Worker and integration passed pytest, Ruff, strict mypy, Node, asset
+  stamps, manifest verification and the pinned native digest. No branch
+  was rejected. The review queue is clear.
+- Starting revision 5435a10 passed all 22 checks.
+  [Current draft checks](https://github.com/faizalusama/X-ray_attenuation_calculator/pull/7/checks)
+
+### Next eligible task
+
+- S11, READY, `codex/pdf-comparison-probe`. In PDF Qmax comparison, add a keyboard-operated
+  probe to inspect both G(r) curves at the same existing grid sample.
+  Display r (Å), both G(r) values (Å⁻²) and their effective Qmax values
+  using the returned result arrays. Worker owns only new `static/pdf-comparison-probe.js` and
+  `tests/test_pdf_comparison_probe.cjs`. Check inclusive endpoints, a shared sample for both curves,
+  readable light and dark markings, and reflow at 375 px. The coordinator
+  owns the result wiring, generated assets and populated browser audit.
