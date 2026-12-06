@@ -192,6 +192,49 @@ test("a manual edit wins over a pending import and the same file can still be re
   assert.deepEqual(edits, [[manualText, true], [csv, true]]);
 });
 
+test("a text edit clears the loaded filename and a new file choice restores the announcement", async () => {
+  const {input, textarea, status, edits} = setup();
+  input.pick(new File([csv], "first.csv"));
+  await settle();
+  assert.equal(status.textContent, "Loaded first.csv.");
+
+  const manualText = "newer manual edit";
+  paste(textarea, manualText);
+  assert.equal(status.textContent, "");
+
+  input.pick(new File([csv], "replacement.csv"));
+  await settle();
+  assert.equal(textarea.value, csv);
+  assert.equal(status.textContent, "Loaded replacement.csv.");
+  assert.deepEqual(edits, [[csv, true], [manualText, true], [csv, true]]);
+});
+
+test("demo-equivalent input clears a read error and keeps it clear as older reads finish", async () => {
+  const {input, textarea, status, edits} = setupPdf();
+  input.pick({name: "unreadable.csv", size: 3, async arrayBuffer() { throw new Error("Read failed"); }});
+  await settle();
+  assert.equal(status.textContent, "unreadable.csv \u2014 Could not read this file.");
+
+  const oldSuccess = Promise.withResolvers();
+  const oldFailure = Promise.withResolvers();
+  input.pick({name: "older.csv", size: 3, arrayBuffer: () => oldSuccess.promise});
+  input.pick({name: "newer.csv", size: 3, arrayBuffer: () => oldFailure.promise});
+
+  // Keyboard activation of the demo button emits this same textarea input event.
+  textarea.value = pdfCsv;
+  textarea.dispatchEvent(new Event("input", {bubbles: true}));
+  assert.equal(status.textContent, "");
+
+  oldFailure.reject(new Error("Late read failure"));
+  await settle();
+  assert.equal(status.textContent, "");
+  oldSuccess.resolve(new TextEncoder().encode("old").buffer);
+  await settle();
+  assert.equal(textarea.value, pdfCsv);
+  assert.equal(status.textContent, "");
+  assert.deepEqual(edits, [[pdfCsv, true]]);
+});
+
 test("PDF import uses the shared size limit and reports S(Q) errors", async () => {
   const {input, textarea, status, edits} = setupPdf();
   const atLimit = pdfCsv + "#".repeat(limit - Buffer.byteLength(pdfCsv));

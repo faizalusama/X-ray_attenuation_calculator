@@ -5,7 +5,11 @@
 
   function install(input, textarea, status, {dataLabel} = {}) {
     let revision = 0;
-    textarea.addEventListener("input", () => { revision++; });
+    let importEvent;
+    textarea.addEventListener("input", event => {
+      revision++;
+      if (event !== importEvent) status.textContent = "";
+    });
     input.addEventListener("change", async () => {
       const id = ++revision;
       const file = input.files[0];
@@ -50,7 +54,9 @@
 
       textarea.value = text;
       status.textContent = "Loaded " + file.name + ".";
-      textarea.dispatchEvent(new Event("input", {bubbles: true}));
+      importEvent = new Event("input", {bubbles: true});
+      textarea.dispatchEvent(importEvent);
+      importEvent = undefined;
     });
   }
 
