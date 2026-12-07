@@ -200,6 +200,32 @@ def check_probe_figure_export(page: Any, checks: list[dict[str, Any]], filename:
            live_markup == svg.evaluate("el => el.outerHTML"))
 
 
+def check_pdf_comparison_probe(page: Any, checks: list[dict[str, Any]], curves: dict[str, Any]) -> None:
+    probe = page.locator("#st-output .technique-probe")
+    slider = probe.locator("#pdf-comparison-sample")
+    slider.wait_for(state="visible")
+    readout = probe.locator(".technique-probe-readout")
+    sample_count = len(curves["r_angstrom"])
+    record(checks, "pdf-comparison-probe-labelled", bool(slider.evaluate("el => el.labels?.length")) and
+           readout.get_attribute("role") == "status" and probe.locator("svg").is_visible())
+
+    for key, row in (("End", sample_count - 1), ("Home", 0), ("ArrowRight", 1)):
+        slider.press(key)
+        distance = curves["r_angstrom"][row]
+        expected = page.evaluate("""({ row, count, r, a, b, qA, qB }) => {
+            const fields = ["Sample " + (row + 1) + " of " + count, "r = " + r + " Å",
+                "G(r) A = " + a + " Å⁻²", "G(r) B = " + b + " Å⁻²",
+                "Effective Qmax A = " + qA + " Å⁻¹", "Effective Qmax B = " + qB + " Å⁻¹"];
+            return {text: fields.join(" · "), label: fields.slice(0, 2).join(", ")};
+        }""", {"row": row, "count": sample_count, "r": distance, "a": curves["g_a_inv_angstrom2"][row],
+               "b": curves["g_b_inv_angstrom2"][row], "qA": curves["qmax_a_effective_inv_angstrom"],
+               "qB": curves["qmax_b_effective_inv_angstrom"]})
+        record(checks, f"pdf-comparison-probe:{key}", slider.input_value() == str(row + 1) and
+               slider.evaluate("el => el === document.activeElement") and
+               readout.inner_text() == expected["text"] and slider.get_attribute("aria-valuetext") == expected["label"])
+    overflow(page, checks, "pdf-comparison-probe")
+
+
 def check_pdf_comparison_import(page: Any, checks: list[dict[str, Any]]) -> None:
     page.locator("#st-tool").select_option("pdf_window")
     page.wait_for_function("() => document.querySelector('#st-output').dataset.tool === 'pdf_window'")
@@ -226,6 +252,7 @@ def check_pdf_comparison_import(page: Any, checks: list[dict[str, Any]]) -> None
            len(curves["g_a_inv_angstrom2"]) == len(curves["g_b_inv_angstrom2"]) > 0)
     record(checks, "pdf-comparison-edit-clears-loaded-status", status.inner_text() == "")
     page.wait_for_function("() => document.querySelector('#st-output').dataset.tool === 'pdf_window'")
+    check_pdf_comparison_probe(page, checks, curves)
     chooser.set_input_files({"name": "invalid-utf8.csv", "mimeType": "text/csv", "buffer": bytes([255])})
     page.wait_for_function("() => document.querySelector('#st-pdf-window-import-status').textContent.includes('UTF-8')")
     record(checks, "pdf-comparison-invalid-file-keeps-results", box.input_value() == csv and
@@ -234,6 +261,15 @@ def check_pdf_comparison_import(page: Any, checks: list[dict[str, Any]]) -> None
     box.fill(csv + "\n")
     record(checks, "pdf-comparison-edit-clears-file-error", status.inner_text() == "")
     overflow(page, checks, "pdf-comparison-import")
+    cutoff_a = page.locator('[data-st-tool="pdf_window"] [data-arg="qmax_a_inv_angstrom"]')
+    cutoff_b = page.locator('[data-st-tool="pdf_window"] [data-arg="qmax_b_inv_angstrom"]')
+    original = cutoff_a.input_value()
+    cutoff_a.fill(cutoff_b.input_value())
+    page.wait_for_function("document.querySelector('#st-status').textContent.includes('strictly less')")
+    record(checks, "pdf-comparison-probe-clears-after-error",
+           page.locator("#pdf-comparison-sample").count() == 0 and page.locator("#st-export").is_disabled())
+    cutoff_a.fill(original)
+    page.locator("#pdf-comparison-sample").wait_for(state="visible")
 
 
 def check_pdf_transform_import(page: Any, checks: list[dict[str, Any]]) -> None:

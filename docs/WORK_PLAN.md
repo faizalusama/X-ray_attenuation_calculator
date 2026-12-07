@@ -714,10 +714,36 @@ and populated browser audits for both tasks.
 
 ### Next eligible task
 
-- S11, READY, `codex/pdf-comparison-probe`. In PDF Qmax comparison, add a keyboard-operated
+- S11, ACCEPTED, `codex/pdf-comparison-probe`. In PDF Qmax comparison, add a keyboard-operated
   probe to inspect both G(r) curves at the same existing grid sample.
   Display r (Å), both G(r) values (Å⁻²) and their effective Qmax values
   using the returned result arrays. Worker owns only new `static/pdf-comparison-probe.js` and
   `tests/test_pdf_comparison_probe.cjs`. Check inclusive endpoints, a shared sample for both curves,
   readable light and dark markings, and reflow at 375 px. The coordinator
   owns the result wiring, generated assets and populated browser audit.
+
+## Daily integration - 7 December 2026
+
+- Accepted S11 from `codex/pdf-comparison-probe` (b1436a7). A keyboard slider reads the paired
+  G(r) samples at one distance and names both effective Qmax values. The
+  two curves and markers use different line patterns and shapes.
+- Node matched the readout and marker positions to the native result,
+  including overlapping curves and both endpoints. Chromium verified
+  Home, ArrowRight and End, current-result recovery after an invalid Qmax,
+  and reflow. The coordinator inspected the 375 px dark and 320 px light
+  probe layouts.
+- Worker and integration passed pytest, Ruff, strict mypy, Node, asset
+  stamps, manifest verification and the pinned native digest. No worker
+  branch was rejected, and the review queue is clear.
+- Starting revision 6bd081d passed all 22 checks.
+  [Current draft checks](https://github.com/faizalusama/X-ray_attenuation_calculator/pull/7/checks)
+
+### Next eligible task
+
+- S12, READY, `codex/pdf-comparison-svg-export`. Add the PDF comparison probe to the existing
+  Save figure as SVG workflow for lab notes. The downloaded figure must
+  show both line styles, the selected sample, effective cutoffs, units and
+  the meaning of the markers in standalone light and dark output.
+  Worker may touch only `static/probe-figure-export.js` and `tests/test_probe_figure_export.cjs`.
+  The coordinator owns the tool wiring, native download allowlist if
+  needed, generated files and browser download audit.
