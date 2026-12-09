@@ -740,10 +740,39 @@ and populated browser audits for both tasks.
 
 ### Next eligible task
 
-- S12, READY, `codex/pdf-comparison-svg-export`. Add the PDF comparison probe to the existing
+- S12, ACCEPTED, `codex/pdf-comparison-svg-export`. Add the PDF comparison probe to the existing
   Save figure as SVG workflow for lab notes. The downloaded figure must
   show both line styles, the selected sample, effective cutoffs, units and
   the meaning of the markers in standalone light and dark output.
   Worker may touch only `static/probe-figure-export.js` and `tests/test_probe_figure_export.cjs`.
   The coordinator owns the tool wiring, native download allowlist if
   needed, generated files and browser download audit.
+
+## Integration - 9 December 2026
+
+- Accepted S12 from `codex/pdf-comparison-svg-export` (3b0d23e). The PDF Qmax comparison can
+  save the selected sample as an SVG with exact values, units, effective
+  cutoffs and a visible legend for both curves and marker shapes.
+- The previous serializer omitted the legend. The new browser test
+  reproduced this, then passed at 375 px in dark mode and at 320 px
+  in light mode. The coordinator opened the actual downloaded SVGs as
+  standalone files and inspected their layout. Node also checked
+  coincident curves and markers, native styling and the unchanged live
+  diagram after export.
+- Worker and integration passed pytest, Ruff, strict mypy, Node, asset
+  stamps, manifest verification and the pinned native digest. No branch
+  was rejected. The review queue is clear.
+- Starting revision a96f432 passed all 22 checks, including the two
+  macOS jobs that were queued at the previous report.
+  [Current draft checks](https://github.com/faizalusama/X-ray_attenuation_calculator/pull/7/checks)
+
+### Next eligible task
+
+- S13, READY, `codex/powder-peak-probe`. Add a keyboard-operated peak selector in the
+  powder diffraction tool. It should mark the selected peak and display
+  its representative hkl, 2θ (°), d (Å), multiplicity and normalized
+  relative intensity directly from the existing native result. Worker
+  owns only new `static/powder-peak-probe.js` and `tests/test_powder_peak_probe.cjs`. Check exact agreement with the
+  existing validated diamond-Si result, first and last peaks, empty
+  results, and label and marker visibility at phone width. The
+  coordinator owns the result wiring and populated browser audit.

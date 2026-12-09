@@ -180,7 +180,7 @@ def exercise_technique_guide(page: Any, checks: list[dict[str, Any]]) -> None:
     page.evaluate("(url) => history.replaceState(history.state, '', url)", original_url)
 
 
-def check_probe_figure_export(page: Any, checks: list[dict[str, Any]], filename: str, title: str) -> None:
+def check_probe_figure_export(page: Any, checks: list[dict[str, Any]], filename: str, title: str) -> ElementTree.Element:
     probe = page.locator("#st-output .technique-probe")
     readout = probe.locator(".technique-probe-readout").inner_text()
     svg = probe.locator("svg")
@@ -198,6 +198,7 @@ def check_probe_figure_export(page: Any, checks: list[dict[str, Any]], filename:
            tree.tag == f"{ns}svg" and tree.findtext(f"{ns}title") == title and readout in description and
            readout in " ".join(visible.split()) and title in visible and "var(" not in source and
            live_markup == svg.evaluate("el => el.outerHTML"))
+    return tree
 
 
 def check_pdf_comparison_probe(page: Any, checks: list[dict[str, Any]], curves: dict[str, Any]) -> None:
@@ -223,6 +224,24 @@ def check_pdf_comparison_probe(page: Any, checks: list[dict[str, Any]], curves: 
         record(checks, f"pdf-comparison-probe:{key}", slider.input_value() == str(row + 1) and
                slider.evaluate("el => el === document.activeElement") and
                readout.inner_text() == expected["text"] and slider.get_attribute("aria-valuetext") == expected["label"])
+    caption = probe.locator("figcaption").inner_text()
+    drawing = probe.locator("svg")
+    tree = check_probe_figure_export(page, checks, "pdf-qmax-comparison.svg", "PDF at two Q cutoffs")
+    ns = "{http://www.w3.org/2000/svg}"
+    visible = " ".join(" ".join(node.itertext()) for node in tree.iter(f"{ns}text"))
+    record(checks, "pdf-comparison-svg-legend", caption in " ".join(visible.split()) and
+           caption in tree.findtext(f"{ns}desc", ""))
+
+    curve_a = tree.find(f".//{ns}polyline[@class='pdf-comparison-curve-a']")
+    curve_b = tree.find(f".//{ns}polyline[@class='pdf-comparison-curve-b']")
+    marker_a = tree.find(f".//{ns}circle[@class='pdf-comparison-marker-a']")
+    marker_b = tree.find(f".//{ns}polygon[@class='pdf-comparison-marker-b']")
+    record(checks, "pdf-comparison-svg-lines-and-selection",
+           curve_a is not None and curve_a.get("stroke-dasharray") is None and
+           curve_b is not None and curve_b.get("stroke-dasharray") == "5 7" and
+           marker_a is not None and marker_a.get("cx") == drawing.locator(".pdf-comparison-marker-a").get_attribute("cx") and
+           marker_a.get("cy") == drawing.locator(".pdf-comparison-marker-a").get_attribute("cy") and
+           marker_b is not None and marker_b.get("transform") == drawing.locator(".pdf-comparison-marker-b").get_attribute("transform"))
     overflow(page, checks, "pdf-comparison-probe")
 
 

@@ -4,6 +4,7 @@
 - Owner review of draft PR7; publishing approval remains pending.
 
 ## Completed
+- Codex, 2026-12-09: standalone SVG export of the selected PDF comparison sample and its curve legend. See WORK_PLAN.md.
 - Codex, 2026-12-07: keyboard comparison of paired G(r) values and effective Qmax values. See WORK_PLAN.md.
 - Codex, 2026-12-06: clear stale file import messages after edits in Guinier and both PDF tools. See WORK_PLAN.md.
 - Codex, 2026-12-05: shared local CSV import for the PDF transform. See WORK_PLAN.md.

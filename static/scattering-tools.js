@@ -33,6 +33,7 @@
       },
       pdf_window: {
         module: globalThis.WorkbenchPdfComparisonProbe, heading: "Compare PDF curves at r",
+        figure: {title: "PDF at two Q cutoffs", filename: "pdf-qmax-comparison.svg"},
       },
     }[answer.tool];
     const probe = probeOptions?.module?.create(answer);
@@ -45,6 +46,7 @@
           ...probeOptions.figure,
           svg: probe.querySelector("svg"),
           readout: probe.querySelector(".technique-probe-readout"),
+          caption: answer.tool === "pdf_window" ? probe.querySelector("figcaption") : undefined,
           download: window.AttenuationWorkbench.download,
         });
         if (saveFigure) probe.append(saveFigure);

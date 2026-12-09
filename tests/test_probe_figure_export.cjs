@@ -80,7 +80,7 @@ function tree(element) {
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
-const document = {
+const document = globalThis.document = {
   createElement: tag => tag === "canvas"
     ? {getContext: () => ({measureText: value => ({width: Array.from(value).length * 7})})}
     : new Element(null, tag),
@@ -98,6 +98,7 @@ const document = {
 };
 
 require("../static/probe-figure-export.js");
+require("../static/pdf-comparison-probe.js");
 const {createButton} = globalThis.WorkbenchProbeFigureExport;
 
 function fixture() {
@@ -249,4 +250,94 @@ test("wraps an unbroken readout label without losing any text", () => {
   assert.ok(lines.length > 1);
   assert.ok(lines.every(line => line.text.length * 7 <= 344));
   assert.equal(lines.map(line => line.text).join(""), readout.textContent);
+});
+
+test("exports the PDF legend and exact selected sample with overlapping curves in both themes", () => {
+  const probe = globalThis.WorkbenchPdfComparisonProbe.create({
+    tool: "pdf_window",
+    data: {
+      r_angstrom: [0, 0.125], g_a_inv_angstrom2: [0, 0], g_b_inv_angstrom2: [0, 0],
+      qmax_a_effective_inv_angstrom: 0.3, qmax_b_effective_inv_angstrom: 0.4,
+    },
+  });
+  const [control] = probe.children;
+  const slider = control.children.find(node => node.tag === "input");
+  const readout = probe.children.find(node => node.tag === "output");
+  const [svg, caption] = probe.children.find(node => node.tag === "figure").children;
+  svg.viewBox = {baseVal: {width: 360, height: 112}};
+  const [guide, solid, backing, dashed, circle, diamond] = svg.children;
+  const downloads = [];
+  const title = "PDF at two Q cutoffs";
+  const button = createButton({
+    svg, title, readout, caption, filename: "pdf-qmax-comparison.svg",
+    download: (source, filename, mime) => downloads.push({figure: JSON.parse(source), filename, mime}),
+  });
+  const legend = "G(r) (Å⁻²) versus r (Å). A uses a solid line and circle. B uses a dashed line and diamond.";
+  const themes = [
+    {paper: "rgb(255, 255, 255)", ink: "rgb(17, 43, 59)", accent: "rgb(0, 97, 103)"},
+    {paper: "rgb(21, 37, 47)", ink: "rgb(238, 246, 250)", accent: "rgb(140, 227, 215)"},
+  ];
+
+  for (const [index, {paper, ink, accent}] of themes.entries()) {
+    const sample = index + 1;
+    slider.value = String(sample);
+    slider.dispatchEvent(new Event("input"));
+    caption.textContent = index === 0 ? legend : legend + " <A & B>";
+    const context = caption.textContent;
+    const current = `Sample ${sample} of 2 · r = ${[0, 0.125][index]} Å · G(r) A = 0 Å⁻² · G(r) B = 0 Å⁻² · ` +
+      "Effective Qmax A = 0.3 Å⁻¹ · Effective Qmax B = 0.4 Å⁻¹";
+    probe.computed = {color: ink, "background-color": paper};
+    svg.parentElement.computed = {color: ink};
+    readout.computed = {color: ink};
+    for (const [element, stroke] of [[guide, ink], [solid, accent], [backing, paper], [dashed, ink],
+      [circle, accent], [diamond, ink]]) {
+      element.computed = {stroke, fill: element.tag === "polyline" ? "none" : paper};
+    }
+    const before = tree(probe);
+    button.click();
+
+    const {figure, filename, mime} = downloads[index];
+    assert.equal(filename, "pdf-qmax-comparison.svg");
+    assert.equal(mime, "image/svg+xml;charset=utf-8");
+    assert.equal(child(figure, "title").text, title);
+    assert.equal(child(figure, "desc").text, [current, svg.getAttribute("aria-label"), context].join("\n"));
+    const drawing = child(figure, "svg");
+    const [heading, ...details] = children(figure, "text");
+    const [legendFirst, legendLast, ...selection] = details;
+    assert.equal(heading.text, title);
+    assert.ok(Number(heading.attributes.y) < Number(drawing.attributes.y));
+    assert.ok(Number(legendFirst.attributes.y) > Number(drawing.attributes.y) + Number(drawing.attributes.height));
+    assert.equal([legendFirst.text, legendLast.text].join(" "), context);
+    assert.equal(selection.map(line => line.text).join(" "), current);
+    assert.ok(Number(selection[0].attributes.y) > Number(legendLast.attributes.y));
+    assert.ok(details.every(line => Number(line.attributes.y) < Number(figure.attributes.height)));
+    assert.ok(details.every(line => line.text.length * 7 + Number(line.attributes.x) < Number(figure.attributes.width)));
+    assert.ok(details.every(line => line.attributes.fill === ink));
+    assert.equal(child(figure, "rect").attributes.fill, paper);
+
+    const [, exportedSolid, exportedBacking, exportedDashed, exportedCircle, exportedDiamond] = drawing.children;
+    assert.equal(exportedSolid.attributes.points, exportedDashed.attributes.points);
+    assert.equal(exportedBacking.attributes.points, exportedDashed.attributes.points);
+    assert.equal(exportedSolid.attributes["stroke-dasharray"], undefined);
+    for (const line of [exportedBacking, exportedDashed]) {
+      assert.equal(line.attributes["stroke-dasharray"], "5 7");
+      assert.equal(line.attributes["stroke-linecap"], "round");
+    }
+    assert.equal(exportedSolid.attributes.stroke, accent);
+    assert.equal(exportedBacking.attributes.stroke, paper);
+    assert.equal(exportedBacking.attributes["stroke-width"], "5");
+    assert.equal(exportedDashed.attributes.stroke, ink);
+    assert.equal(exportedDashed.attributes["stroke-width"], "2");
+    assert.equal(exportedCircle.tag, "circle");
+    assert.equal(exportedCircle.attributes.r, "9");
+    assert.equal(exportedDiamond.tag, "polygon");
+    assert.equal(exportedDiamond.attributes.points, "0,-4 4,0 0,4 -4,0");
+    const x = ["12.00", "348.00"][index];
+    assert.equal(exportedCircle.attributes.cx, x);
+    assert.equal(exportedCircle.attributes.cy, "56.00");
+    assert.equal(exportedDiamond.attributes.transform, `translate(${x} 56.00)`);
+    assert.ok(drawing.children.every(mark => mark.attributes["vector-effect"] === "non-scaling-stroke"));
+    assert.doesNotMatch(JSON.stringify(figure), /var\(|currentcolor/i);
+    assert.deepEqual(tree(probe), before);
+  }
 });
