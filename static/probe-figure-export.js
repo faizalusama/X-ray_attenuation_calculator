@@ -70,11 +70,12 @@
     return color && color !== "transparent" && color !== "rgba(0, 0, 0, 0)";
   }
 
-  function exportFigure(svg, title, readout) {
+  function exportFigure(svg, title, readout, caption) {
     const doc = svg.ownerDocument;
     const view = doc.defaultView;
     const computedStyle = element => view.getComputedStyle(element);
     const selection = readout.textContent.trim();
+    const captionText = caption?.textContent.trim() ?? "";
     const drawing = cloneDrawing(svg, computedStyle);
     const diagramWidth = svg.viewBox.baseVal.width || svg.clientWidth || 300;
     const diagramHeight = svg.viewBox.baseVal.height || svg.clientHeight || 150;
@@ -87,20 +88,22 @@
     context.font = "bold 18px " + fontFamily;
     const titleLines = wrap(title, context, contentWidth);
     context.font = "14px " + fontFamily;
+    const captionLines = wrap(captionText, context, contentWidth);
     const selectionLines = wrap(selection, context, contentWidth - 2 * selectionInset);
     const titleStep = 24;
-    const selectionStep = 21;
+    const detailStep = 21;
     const diagramX = (width - diagramWidth) / 2;
     const diagramY = padding + titleLines.length * titleStep + 4;
-    const selectionY = diagramY + diagramHeight + 8;
-    const selectionHeight = selectionLines.length * selectionStep + 2 * selectionInset;
+    const captionY = diagramY + diagramHeight + 8;
+    const selectionY = captionY + captionLines.length * detailStep + (captionLines.length ? 8 : 0);
+    const selectionHeight = selectionLines.length * detailStep + 2 * selectionInset;
     const height = selectionY + selectionHeight + padding;
     const figure = svgElement(doc, "svg", {
       width, height, viewBox: `0 0 ${width} ${height}`, role: "img",
       "aria-labelledby": "probe-figure-title", "aria-describedby": "probe-figure-desc",
     });
     const description = [selection, svg.getAttribute("aria-label"),
-      svg.querySelector(":scope > desc")?.textContent.trim()].filter(Boolean).join("\n");
+      svg.querySelector(":scope > desc")?.textContent.trim(), captionText].filter(Boolean).join("\n");
     figure.append(
       svgElement(doc, "title", {id: "probe-figure-title"}, title),
       svgElement(doc, "desc", {id: "probe-figure-desc"}, description),
@@ -134,6 +137,12 @@
       x: diagramX, y: diagramY, width: diagramWidth, height: diagramHeight, "aria-hidden": "true",
     })) drawing.setAttribute(name, value);
     figure.append(drawing);
+    for (const [index, line] of captionLines.entries()) {
+      figure.append(svgElement(doc, "text", {
+        x: padding, y: captionY + 14 + index * detailStep,
+        fill: panelStyle.color, "font-family": fontFamily, "font-size": 14,
+      }, line));
+    }
     if (selectionLines.length && hasBackground(readoutStyle.backgroundColor)) {
       figure.append(svgElement(doc, "rect", {
         x: padding, y: selectionY, width: contentWidth, height: selectionHeight, fill: readoutStyle.backgroundColor,
@@ -141,21 +150,21 @@
     }
     for (const [index, line] of selectionLines.entries()) {
       figure.append(svgElement(doc, "text", {
-        x: padding + selectionInset, y: selectionY + selectionInset + 14 + index * selectionStep,
+        x: padding + selectionInset, y: selectionY + selectionInset + 14 + index * detailStep,
         fill: readoutStyle.color, "font-family": fontFamily, "font-size": 14,
       }, line));
     }
     return new view.XMLSerializer().serializeToString(figure);
   }
 
-  function createButton({svg, title, readout, filename, download}) {
+  function createButton({svg, title, readout, caption, filename, download}) {
     const button = svg.ownerDocument.createElement("button");
     button.type = "button";
     button.className = "button outline small";
     button.setAttribute("data-probe-figure-export", "");
     button.textContent = "Save figure as SVG";
     button.addEventListener("click", () => {
-      download(exportFigure(svg, title, readout), filename, "image/svg+xml;charset=utf-8");
+      download(exportFigure(svg, title, readout, caption), filename, "image/svg+xml;charset=utf-8");
     });
     return button;
   }
