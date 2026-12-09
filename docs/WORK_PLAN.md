@@ -768,7 +768,7 @@ and populated browser audits for both tasks.
 
 ### Next eligible task
 
-- S13, READY, `codex/powder-peak-probe`. Add a keyboard-operated peak selector in the
+- S13, ACCEPTED, `codex/powder-peak-probe`. Add a keyboard-operated peak selector in the
   powder diffraction tool. It should mark the selected peak and display
   its representative hkl, 2θ (°), d (Å), multiplicity and normalized
   relative intensity directly from the existing native result. Worker
@@ -776,3 +776,31 @@ and populated browser audits for both tasks.
   existing validated diamond-Si result, first and last peaks, empty
   results, and label and marker visibility at phone width. The
   coordinator owns the result wiring and populated browser audit.
+
+## Daily integration - 9 December 2026
+
+- Accepted S13 from `codex/powder-peak-probe` (ae17e83). The keyboard selector reads
+  each powder diffraction peak's representative hkl, 2θ, d spacing,
+  multiplicity and relative intensity from the existing result. A circle
+  marks the selected stick without relying on its color.
+- The worker tests compare the entire validated diamond-Si result,
+  including both endpoints, a single peak and an empty result. Browser
+  checks compare real Home, ArrowRight and End selections and
+  verify that an empty result clears the selector. The coordinator
+  inspected the 375 px dark and 320 px light diagrams.
+- The worker and integration passed pytest, Ruff, strict mypy, Node,
+  asset stamps, manifest verification and the pinned native digest.
+  No worker branch was rejected. The review queue is clear.
+- Starting revision 608fa85 passed all 22 checks.
+  [Current draft checks](https://github.com/faizalusama/X-ray_attenuation_calculator/pull/7/checks)
+
+### Next eligible task
+
+- S14, READY, `codex/powder-peak-csv-export`. Add a structured CSV of powder peak groups
+  with h, k, l, 2θ, d, multiplicity and relative intensity as percent.
+  Export one row per existing result group, including groups beyond the
+  on-screen table limit. Preserve precise values and the existing
+  plot-curve and JSON exports. Worker owns only new `static/powder-peak-csv.js` and `tests/test_powder_peak_csv.cjs`.
+  Verify field units, row counts, negative indices, empty results and
+  exact agreement with the existing validated result. The coordinator
+  owns browser wiring, the native filename allowlist and full audits.

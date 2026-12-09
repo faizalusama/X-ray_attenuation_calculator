@@ -340,6 +340,53 @@ def check_pdf_transform_import(page: Any, checks: list[dict[str, Any]]) -> None:
     overflow(page, checks, "pdf-transform-file-import")
 
 
+def check_powder_peak_probe(page: Any, checks: list[dict[str, Any]]) -> None:
+    def powder_result(response: Any) -> bool:
+        if not response.ok or not response.url.endswith("/api/scattering-tools"):
+            return False
+        request = response.request.post_data_json
+        return isinstance(request, dict) and bool(request.get("tool") == "powder")
+
+    with page.expect_response(powder_result) as first_result:
+        page.locator("#st-tool").select_option("powder")
+    peaks = first_result.value.json()["data"]["peaks"]
+    probe = page.locator("#st-output .technique-probe")
+    slider = probe.locator("#powder-peak-sample")
+    slider.wait_for(state="visible")
+    readout = probe.locator(".technique-probe-readout")
+    record(checks, "powder-peak-probe-labelled", bool(slider.evaluate("el => el.labels?.length")) and
+           readout.get_attribute("role") == "status" and probe.locator("svg").is_visible())
+
+    marker = probe.locator(".powder-peak-selection")
+    for key, index in (("End", len(peaks) - 1), ("Home", 0), ("ArrowRight", 1)):
+        slider.press(key)
+        expected = page.evaluate("""({ index, count, peak }) => {
+            const position = "Peak " + (index + 1) + " of " + count;
+            const angle = "2θ = " + peak.two_theta_deg + "°";
+            const fields = [position, "Representative hkl = (" + peak.hkl.join(" ") + ")", angle,
+                "d = " + peak.d_angstrom + " Å", "Multiplicity = " + peak.multiplicity,
+                "Relative intensity = " + peak.relative_intensity + "%"];
+            return {text: fields.join(" · "), label: position + ", " + angle};
+        }""", {"index": index, "count": len(peaks), "peak": peaks[index]})
+        stick = probe.locator(".powder-peak-sticks line").nth(index)
+        record(checks, f"powder-peak-probe:{key}", slider.input_value() == str(index + 1) and
+               slider.evaluate("el => el === document.activeElement") and
+               readout.inner_text() == expected["text"] and slider.get_attribute("aria-valuetext") == expected["label"] and
+               marker.is_visible() and marker.get_attribute("cx") == stick.get_attribute("x2") and
+               marker.get_attribute("cy") == stick.get_attribute("y2"))
+    overflow(page, checks, "powder-peak-probe")
+
+    maximum = page.locator('[data-st-tool="powder"] [data-arg="two_theta_max_deg"]')
+    previous = maximum.input_value()
+    with page.expect_response(powder_result) as empty_result:
+        maximum.fill("1")
+    page.wait_for_function("document.querySelector('#st-output').dataset.tool === 'powder'")
+    record(checks, "powder-peak-probe-empty-result", empty_result.value.json()["data"]["peaks"] == [] and
+           slider.count() == 0 and page.locator("#st-export").is_enabled())
+    maximum.fill(previous)
+    slider.wait_for(state="visible")
+
+
 def exercise_live_probes(page: Any, checks: list[dict[str, Any]], capture: Callable[[str], None]) -> None:
     tool = page.locator("#st-tool")
     tool.select_option("guinier")
@@ -518,6 +565,7 @@ def exercise(page: Any, checks: list[dict[str, Any]], capture: Callable[[str], N
     exercise_technique_guide(page, checks)
     exercise_live_probes(page, checks, capture)
     check_pdf_comparison_import(page, checks)
+    check_powder_peak_probe(page, checks)
 
     # Diagrams use actual tool results; sliders must update their numerical inputs.
     page.locator("#tab-tools").click()

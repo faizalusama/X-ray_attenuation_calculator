@@ -35,6 +35,9 @@
         module: globalThis.WorkbenchPdfComparisonProbe, heading: "Compare PDF curves at r",
         figure: {title: "PDF at two Q cutoffs", filename: "pdf-qmax-comparison.svg"},
       },
+      powder: {
+        module: globalThis.WorkbenchPowderPeakProbe, heading: "Explore powder diffraction peaks",
+      },
     }[answer.tool];
     const probe = probeOptions?.module?.create(answer);
     if (probe) {
