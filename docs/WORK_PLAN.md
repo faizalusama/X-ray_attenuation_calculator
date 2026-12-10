@@ -1,7 +1,7 @@
 # PR7 coordinated work plan
 
-Updated: 24 November 2026. Integration branch: claude/web-version. PR: #7 (draft).
-Coordinator: Codex. Worker limit: three active at a time. No main merge, tag,
+Updated: 10 December 2026. Integration branch: claude/web-version. PR: #7 (draft).
+Coordinator: Claude Code from 10 December 2026 (Codex until then). Worker limit: three active at a time. No main merge, tag,
 release, Pages enablement, public deployment or repository setting changes.
 
 ## State inspected before planning
@@ -826,9 +826,77 @@ and populated browser audits for both tasks.
 
 ### Next eligible task
 
-- S15, READY, `codex/powder-peak-svg-export`. Make the powder peak probe available as a
+- S15, ACCEPTED, `claude/powder-peak-svg-export`. Make the powder peak probe available as a
   standalone SVG for lab notes. Verify the selected stick, representative
   hkl, angle, spacing, multiplicity, relative intensity and the diagram
   caption in both themes. Reuse the shared figure exporter. Worker may
   touch only `static/probe-figure-export.js` and `tests/test_probe_figure_export.cjs`. The coordinator owns the tool wiring,
   filename allowlist and browser download audit.
+
+## Integration - 10 December 2026 (Claude Code coordinator)
+
+- Coordination moved to Claude Code at the owner's request, working from a
+  fresh clone with its own worktrees. Codex's scheduled task
+  improve-x-ray-workbench-daily was still ACTIVE at this integration. The
+  owner decides whether it continues, so that two coordinators do not share
+  this branch.
+- Accepted S15 from `claude/powder-peak-svg-export` (1394669), named with the
+  agent prefix from AGENTS.md instead of the planned `codex/` name. No
+  sub-agent was started: the coordinator implemented the worker scope in its
+  own worktree, inside the worker allowlist, then reviewed it. The shared
+  exporter needed no change. The new Node test drives the real probe with
+  the native diamond-Si result. It checks the circled stick at the native
+  angle and percentage, the exact hkl, 2θ, d, multiplicity and relative
+  intensity, the caption, literal light and dark paint, and an unchanged
+  live diagram.
+- Coordinator wiring adds Save figure as SVG to the powder probe with its
+  caption. The figure title carries the native wavelength, because each 2θ
+  depends on it: the tool's default energy puts (111) near 7.56°, not at
+  the Cu Kα position. The native download allowlist accepts
+  powder-peak-probe.svg.
+- The workspace audit now downloads the figure in all eight theme and
+  viewport scenarios. It compares the title, readout, caption, circled
+  stick and paint with the live page, and checks that the button disappears
+  for an empty result and after switching tools. All 1,648 checks passed
+  with no page errors, and the accessibility audit reported no violations.
+  Downloaded SVGs were opened as standalone files at 375 px dark, 320 px
+  light and 1440 px light.
+- Worker and integration passed pytest (924 tests, 14 subtests), Ruff,
+  strict mypy, 134 Node tests, asset stamps, manifest verification and the
+  pinned native digest. No branch was rejected. The review queue is clear.
+- Starting revision 8078827 passed all 22 checks.
+  [Current draft checks](https://github.com/faizalusama/X-ray_attenuation_calculator/pull/7/checks)
+
+## 1.1.0 website and release preparation - 10 December 2026
+
+The owner plans to publish 1.1.0 with the browser version. Publishing stays
+an owner action: no merge, Pages setting, tag, release or DOI change was made.
+
+- Local build check: `tools/build_web.py` built a 40 MB site from the pinned
+  Pyodide 314.0.7 release, whose SHA-256 was verified. `tools/web_parity.py`
+  compared 249,206 numbers with the native engine, largest relative
+  difference 5.46e-16 (limit 1e-12), plus 14 API smoke cases. Loaded as a
+  visitor, the engine was ready in about 12 s, every request stayed on the
+  site's own origin, and the powder SVG downloaded through the browser
+  build's own download path.
+- Open pull requests: #7 holds every change since 1.0.1; main is unchanged
+  since 31 October 2026. #2, #3 and #8 target `interface-refresh`, which
+  never reached main. #2's readability stylesheet, audit script and plot
+  readouts, #3's Zenodo metadata (with newer citation metadata) and #8's
+  XrayDB 4.6 test change are present in #7. Not in #7: CLAUDE.md and the
+  JOSS paper files of #3 and #4 under `paper/`, which are separate
+  submission work.
+
+### Next eligible tasks
+
+- R1, BLOCKED on the owner's release date. Remove the unreleased markers
+  (README banner and citation line, the `citation.py` note and its test),
+  set `date-released` in CITATION.cff, and update the README's verified
+  Python version (the reference environment is now 3.14.6). Coordinator
+  task once the date is chosen; full gate and PR7 CI before the merge.
+- R2, owner only. Enable GitHub Pages with GitHub Actions as the source,
+  mark #7 ready, merge it into main, confirm the "Publish browser version"
+  run and the live site, then publish release v1.1.0.
+- R3, after Zenodo mints the version DOI. Record it in CITATION.cff and the
+  README, as #6 did for 1.0.1, then update the citation material in
+  paper-2608.15675-corrections listed in HANDOFF_PR7.md.

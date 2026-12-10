@@ -357,6 +357,36 @@ def check_powder_peak_csv(page: Any, checks: list[dict[str, Any]], peaks: list[d
            header == expected_header and actual == expected)
 
 
+def check_powder_peak_svg(page: Any, checks: list[dict[str, Any]], answer: dict[str, Any], index: int) -> None:
+    probe = page.locator("#st-output .technique-probe")
+    wavelength = next(value["value"] for value in answer["values"] if value["label"] == "Wavelength")
+    # The title carries the native wavelength as the browser formats the response number.
+    title = "Powder diffraction peaks at λ = " + page.evaluate("value => String(value)", wavelength) + " Å"
+    caption = probe.locator("figcaption").inner_text()
+    live = probe.evaluate("""el => {
+        const marker = el.querySelector(".powder-peak-selection");
+        return {ink: getComputedStyle(el.querySelector("figure")).color,
+                sticks: getComputedStyle(el.querySelector(".powder-peak-sticks")).stroke,
+                fill: getComputedStyle(marker).fill, stroke: getComputedStyle(marker).stroke,
+                cx: marker.getAttribute("cx"), cy: marker.getAttribute("cy")};
+    }""")
+    tree = check_probe_figure_export(page, checks, "powder-peak-probe.svg", title)
+    ns = "{http://www.w3.org/2000/svg}"
+    visible = " ".join(" ".join(" ".join(node.itertext()) for node in tree.iter(f"{ns}text")).split())
+    record(checks, "powder-peak-svg-caption", caption in visible and caption in tree.findtext(f"{ns}desc", ""))
+    group = tree.find(f".//{ns}g[@class='powder-peak-sticks']")
+    sticks = [] if group is None else group.findall(f"{ns}line")
+    marker = tree.find(f".//{ns}circle[@class='powder-peak-selection']")
+    record(checks, "powder-peak-svg-selected-stick", marker is not None and
+           len(sticks) == len(answer["data"]["peaks"]) and
+           marker.get("cx") == live["cx"] == sticks[index].get("x2") and
+           marker.get("cy") == live["cy"] == sticks[index].get("y2"))
+    headings = [node for node in tree.iter(f"{ns}text") if node.get("font-weight") == "bold"]
+    record(checks, "powder-peak-svg-theme-paint", group is not None and group.get("stroke") == live["sticks"] and
+           marker is not None and marker.get("fill") == live["fill"] and marker.get("stroke") == live["stroke"] and
+           bool(headings) and all(node.get("fill") == live["ink"] for node in headings))
+
+
 def check_powder_peak_probe(page: Any, checks: list[dict[str, Any]]) -> None:
     def powder_result(response: Any) -> bool:
         if not response.ok or not response.url.endswith("/api/scattering-tools"):
@@ -366,7 +396,8 @@ def check_powder_peak_probe(page: Any, checks: list[dict[str, Any]]) -> None:
 
     with page.expect_response(powder_result) as first_result:
         page.locator("#st-tool").select_option("powder")
-    peaks = first_result.value.json()["data"]["peaks"]
+    answer = first_result.value.json()
+    peaks = answer["data"]["peaks"]
     probe = page.locator("#st-output .technique-probe")
     slider = probe.locator("#powder-peak-sample")
     slider.wait_for(state="visible")
@@ -391,6 +422,7 @@ def check_powder_peak_probe(page: Any, checks: list[dict[str, Any]]) -> None:
                readout.inner_text() == expected["text"] and slider.get_attribute("aria-valuetext") == expected["label"] and
                marker.is_visible() and marker.get_attribute("cx") == stick.get_attribute("x2") and
                marker.get_attribute("cy") == stick.get_attribute("y2"))
+    check_powder_peak_svg(page, checks, answer, 1)
     check_powder_peak_csv(page, checks, peaks)
     overflow(page, checks, "powder-peak-probe")
 
@@ -401,6 +433,7 @@ def check_powder_peak_probe(page: Any, checks: list[dict[str, Any]]) -> None:
     page.wait_for_function("document.querySelector('#st-output').dataset.tool === 'powder'")
     record(checks, "powder-peak-probe-empty-result", empty_result.value.json()["data"]["peaks"] == [] and
            slider.count() == 0 and page.locator("#st-export").is_enabled())
+    record(checks, "powder-peak-svg-cleared-on-empty", page.locator("[data-probe-figure-export]").count() == 0)
     check_powder_peak_csv(page, checks, [])
     maximum.fill(previous)
     slider.wait_for(state="visible")
@@ -592,6 +625,7 @@ def exercise(page: Any, checks: list[dict[str, Any]], capture: Callable[[str], N
     page.locator("#sg-probe").wait_for(state="visible")
     record(checks, "powder-peak-csv-cleared-after-switch",
            page.get_by_role("button", name="Download peak groups CSV").count() == 0)
+    record(checks, "powder-peak-svg-cleared-after-switch", page.locator("[data-probe-figure-export]").count() == 0)
     page.wait_for_function("() => document.querySelector('#st-schematic').getAttribute('aria-busy') === 'false'")
     face = page.locator(".sg-detector-face").get_attribute("points")
     original_probe = page.locator("#sg-probe").get_attribute("aria-valuetext")

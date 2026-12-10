@@ -2,6 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const {spawnSync} = require("node:child_process");
+const {join} = require("node:path");
 
 class InlineStyle {
   properties = new Map();
@@ -99,6 +101,7 @@ const document = globalThis.document = {
 
 require("../static/probe-figure-export.js");
 require("../static/pdf-comparison-probe.js");
+require("../static/powder-peak-probe.js");
 const {createButton} = globalThis.WorkbenchProbeFigureExport;
 
 function fixture() {
@@ -340,4 +343,111 @@ test("exports the PDF legend and exact selected sample with overlapping curves i
     assert.doesNotMatch(JSON.stringify(figure), /var\(|currentcolor/i);
     assert.deepEqual(tree(probe), before);
   }
+});
+
+function nativePowder() {
+  // The default diamond-Si cell at the Cu Kα1 wavelength validated in test_scattering_tools.py.
+  const provider = spawnSync("python", ["-B", "-c", `
+import json
+
+from xray_workbench.scattering_tools import scattering_tools
+
+print(json.dumps(scattering_tools({"tool": "powder", "energy_keV": 12.398419843320026 / 1.540593}), allow_nan=False))
+`], {cwd: join(__dirname, ".."), encoding: "utf8"});
+  assert.ifError(provider.error);
+  assert.equal(provider.status, 0, provider.stderr);
+  return JSON.parse(provider.stdout);
+}
+
+test("exports the selected native powder peak stick, readout and caption in both themes", () => {
+  const answer = nativePowder();
+  const {peaks} = answer.data;
+  assert.ok(peaks.length > 2);
+  const probe = globalThis.WorkbenchPowderPeakProbe.create(answer);
+  const slider = probe.children[0].children.find(node => node.tag === "input");
+  const readout = probe.children.find(node => node.tag === "output");
+  const [svg, caption] = probe.children.find(node => node.tag === "figure").children;
+  svg.viewBox = {baseVal: {width: 360, height: 74}};
+  const [baseline, sticks, marker] = svg.children;
+  const downloads = [];
+  const title = "Powder diffraction peaks, λ = 1.540593 Å";
+  const button = createButton({
+    svg, title, readout, caption, filename: "powder-peak-probe.svg",
+    download: (source, filename, mime) => downloads.push({figure: JSON.parse(source), filename, mime}),
+  });
+  const first = peaks[0].two_theta_deg;
+  const span = peaks.at(-1).two_theta_deg - first;
+  const themes = [
+    {row: 1, paper: "rgb(255, 255, 255)", ink: "rgb(17, 43, 59)", accent: "rgb(0, 97, 103)", muted: "rgb(84, 101, 112)"},
+    {row: peaks.length, paper: "rgb(21, 37, 47)", ink: "rgb(238, 246, 250)", accent: "rgb(140, 227, 215)",
+      muted: "rgb(159, 178, 189)"},
+  ];
+  const joined = lines => lines.map(line => line.text).join(" ");
+
+  for (const [index, {row, paper, ink, accent, muted}] of themes.entries()) {
+    slider.value = String(row);
+    slider.dispatchEvent(new Event("input"));
+    const peak = peaks[row - 1];
+    const current = `Peak ${row} of ${peaks.length} · Representative hkl = (${peak.hkl.join(" ")}) · ` +
+      `2θ = ${peak.two_theta_deg}° · d = ${peak.d_angstrom} Å · Multiplicity = ${peak.multiplicity} · ` +
+      `Relative intensity = ${peak.relative_intensity}%`;
+    assert.equal(readout.textContent, current);
+    probe.computed = {color: ink, "background-color": paper};
+    svg.parentElement.computed = {color: ink};
+    readout.computed = {color: ink};
+    baseline.computed = {stroke: muted, "vector-effect": "non-scaling-stroke"};
+    sticks.computed = {stroke: accent};
+    for (const stick of sticks.children) stick.computed = {stroke: accent, "vector-effect": "non-scaling-stroke"};
+    marker.computed = {fill: paper, stroke: ink, "stroke-width": "2px", "vector-effect": "non-scaling-stroke"};
+    const before = tree(probe);
+    button.click();
+
+    const {figure, filename, mime} = downloads[index];
+    assert.equal(filename, "powder-peak-probe.svg");
+    assert.equal(mime, "image/svg+xml;charset=utf-8");
+    assert.equal(child(figure, "title").text, title);
+    assert.equal(child(figure, "desc").text, [current, svg.getAttribute("aria-label"), caption.textContent].join("\n"));
+    assert.equal(child(figure, "rect").attributes.fill, paper);
+
+    const drawing = child(figure, "svg");
+    const [heading, ...details] = children(figure, "text");
+    const split = details.findIndex((_, line) => joined(details.slice(0, line + 1)) === caption.textContent) + 1;
+    assert.ok(split > 0, "the complete caption precedes the selection");
+    const selection = details.slice(split);
+    assert.equal(heading.text, title);
+    assert.equal(joined(selection), current);
+    assert.ok(Number(heading.attributes.y) < Number(drawing.attributes.y));
+    assert.ok(Number(details[0].attributes.y) > Number(drawing.attributes.y) + Number(drawing.attributes.height));
+    assert.ok(Number(selection[0].attributes.y) > Number(details[split - 1].attributes.y));
+    assert.ok([heading, ...details].every(line => line.attributes.fill === ink));
+    assert.ok(details.every(line => line.text.length * 7 + Number(line.attributes.x) < Number(figure.attributes.width)));
+    assert.ok(details.every(line => Number(line.attributes.y) < Number(figure.attributes.height)));
+
+    assert.equal(drawing.attributes.viewBox, "0 0 360 74");
+    assert.equal(drawing.attributes.width, "360");
+    assert.equal(drawing.attributes.height, "74");
+    assert.equal(drawing.attributes["aria-hidden"], "true");
+    assert.equal(drawing.attributes.style, undefined);
+    const [exportedBaseline, exportedSticks, exportedMarker] = drawing.children;
+    assert.equal(exportedBaseline.attributes.stroke, muted);
+    assert.equal(exportedSticks.attributes.stroke, accent);
+    assert.equal(exportedSticks.children.length, peaks.length);
+    assert.ok(exportedSticks.children.every(line => line.style.stroke === accent));
+    // The circle stays on the selected stick tip at the native angle and percentage.
+    const selected = exportedSticks.children[row - 1];
+    assert.equal(exportedMarker.tag, "circle");
+    assert.equal(exportedMarker.attributes.cx, selected.attributes.x2);
+    assert.equal(exportedMarker.attributes.cy, selected.attributes.y2);
+    assert.ok(Math.abs((Number(selected.attributes.x2) - 12) / 336 - (peak.two_theta_deg - first) / span) < 1e-12);
+    assert.ok(Math.abs((62 - Number(selected.attributes.y2)) / 50 - peak.relative_intensity / 100) < 1e-12);
+    assert.equal(exportedMarker.attributes.fill, paper);
+    assert.equal(exportedMarker.attributes.stroke, ink);
+    assert.equal(exportedMarker.attributes["stroke-width"], "2");
+    assert.ok([exportedBaseline, ...exportedSticks.children, exportedMarker]
+      .every(mark => mark.attributes["vector-effect"] === "non-scaling-stroke"));
+    assert.doesNotMatch(JSON.stringify(figure), /var\(|currentcolor/i);
+    assert.deepEqual(tree(probe), before);
+  }
+  assert.match(marker.getAttribute("fill"), /--wb-panel/);
+  assert.match(sticks.getAttribute("stroke"), /--wb-accent/);
 });

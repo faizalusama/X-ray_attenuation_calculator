@@ -2,8 +2,10 @@
 
 ## In progress
 - Owner review of draft PR7; publishing approval remains pending.
+- Claude, claude/web-version, 2026-12-10: 1.1.0 website build check and release checklist. Publishing stays with the owner.
 
 ## Completed
+- Claude, 2026-12-10: standalone SVG export of the selected powder diffraction peak. See WORK_PLAN.md.
 - Codex, 2026-12-10: structured CSV export of all calculated powder peak groups. See WORK_PLAN.md.
 - Codex, 2026-12-09: keyboard selector and native-value readout for powder diffraction peaks. See WORK_PLAN.md.
 - Codex, 2026-12-09: standalone SVG export of the selected PDF comparison sample and its curve legend. See WORK_PLAN.md.

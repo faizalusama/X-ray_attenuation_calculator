@@ -18,6 +18,8 @@
   function draw(answer) {
     schematics?.update(answer);
     $("#st-output").dataset.tool = answer.tool;
+    // A powder figure's 2θ values only make sense with the native wavelength.
+    const wavelength = answer.values.find(v => v.label === "Wavelength" && v.unit === "Å");
     $("#st-output").innerHTML = '<div class="ts-cards">' + answer.values.map(v => '<article class="ts-card"><div class="ts-card-label">' + esc(v.label) + '</div><div class="ts-card-value">' + esc(number(v.value)) + ' <span>' + esc(v.unit) + '</span></div></article>').join("") + '</div>' +
       '<ul>' + answer.notes.map(note => '<li>' + esc(note) + '</li>').join("") + '</ul>' +
       answer.tables.map(t => '<div class="ts-table-wrap" tabindex="0" role="region" aria-label="' + esc(t.caption) + '"><table class="ts-table"><caption>' + esc(t.caption) + '</caption><thead><tr>' + t.headers.map(h => '<th scope="col">' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' + t.rows.map(row => '<tr>' + row.map((v,i) => (i ? '<td>' : '<th scope="row">') + esc(number(v)) + (i ? '</td>' : '</th>')).join("") + '</tr>').join("") + '</tbody></table></div>').join("") +
@@ -37,6 +39,8 @@
       },
       powder: {
         module: globalThis.WorkbenchPowderPeakProbe, heading: "Explore powder diffraction peaks",
+        figure: {title: "Powder diffraction peaks" + (wavelength ? ` at λ = ${wavelength.value} Å` : ""),
+          filename: "powder-peak-probe.svg"},
       },
     }[answer.tool];
     const probe = probeOptions?.module?.create(answer);
@@ -49,7 +53,7 @@
           ...probeOptions.figure,
           svg: probe.querySelector("svg"),
           readout: probe.querySelector(".technique-probe-readout"),
-          caption: answer.tool === "pdf_window" ? probe.querySelector("figcaption") : undefined,
+          caption: ["pdf_window", "powder"].includes(answer.tool) ? probe.querySelector("figcaption") : undefined,
           download: window.AttenuationWorkbench.download,
         });
         if (saveFigure) probe.append(saveFigure);
