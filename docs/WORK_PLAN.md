@@ -796,7 +796,7 @@ and populated browser audits for both tasks.
 
 ### Next eligible task
 
-- S14, READY, `codex/powder-peak-csv-export`. Add a structured CSV of powder peak groups
+- S14, ACCEPTED, `codex/powder-peak-csv-export`. Add a structured CSV of powder peak groups
   with h, k, l, 2θ, d, multiplicity and relative intensity as percent.
   Export one row per existing result group, including groups beyond the
   on-screen table limit. Preserve precise values and the existing
@@ -804,3 +804,31 @@ and populated browser audits for both tasks.
   Verify field units, row counts, negative indices, empty results and
   exact agreement with the existing validated result. The coordinator
   owns browser wiring, the native filename allowlist and full audits.
+
+## Daily integration - 10 December 2026
+
+- Accepted S14 from `codex/powder-peak-csv-export` (88fbc39). The powder tool exports one
+  row per calculated peak group with signed h, k, l, 2θ in degrees,
+  d in ångströms, multiplicity and relative intensity as percent of the
+  strongest peak. An empty calculation exports the column headers.
+- Node compared every field to the existing diamond-Si result and
+  verified that a synthetic fixture exports all 665 groups beyond
+  the 500 displayed rows. Browser tests compared the downloaded CSV
+  to the current native response, checked the empty case and verified
+  that changing tools clears the export action.
+- The worker and integration passed pytest, Ruff, strict mypy, Node,
+  asset stamps, manifest verification and the pinned native digest.
+  No worker branch was rejected. The review queue is clear.
+- Starting revision 8c89813 had 21 passing checks. The pull-request
+  macOS job was cancelled before running a step. Its counterpart
+  passed on the same revision in the push workflow.
+  [Current draft checks](https://github.com/faizalusama/X-ray_attenuation_calculator/pull/7/checks)
+
+### Next eligible task
+
+- S15, READY, `codex/powder-peak-svg-export`. Make the powder peak probe available as a
+  standalone SVG for lab notes. Verify the selected stick, representative
+  hkl, angle, spacing, multiplicity, relative intensity and the diagram
+  caption in both themes. Reuse the shared figure exporter. Worker may
+  touch only `static/probe-figure-export.js` and `tests/test_probe_figure_export.cjs`. The coordinator owns the tool wiring,
+  filename allowlist and browser download audit.

@@ -56,6 +56,17 @@
       }
       $("#st-output .ts-plots").before(probe);
     }
+    const powderCsv = globalThis.WorkbenchPowderPeakCsv?.serialize(answer);
+    if (powderCsv != null) {
+      const savePeaks = document.createElement("button");
+      savePeaks.type = "button";
+      savePeaks.className = "button outline";
+      savePeaks.textContent = "Download peak groups CSV";
+      savePeaks.addEventListener("click", () => {
+        window.AttenuationWorkbench.download(powderCsv, "powder-peak-groups.csv", "text/csv;charset=utf-8");
+      });
+      $("#st-output .ts-plots").before(savePeaks);
+    }
     if (!window.Plotly) return;
     const theme = getComputedStyle(document.documentElement);
     const panel = theme.getPropertyValue("--wb-panel").trim();

@@ -7,6 +7,7 @@ This is an interaction/overflow audit, not a complete accessibility assessment.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import subprocess
 import sys
@@ -340,6 +341,22 @@ def check_pdf_transform_import(page: Any, checks: list[dict[str, Any]]) -> None:
     overflow(page, checks, "pdf-transform-file-import")
 
 
+def check_powder_peak_csv(page: Any, checks: list[dict[str, Any]], peaks: list[dict[str, Any]]) -> None:
+    button = page.get_by_role("button", name="Download peak groups CSV")
+    with page.expect_download() as event:
+        button.press("Enter")
+    download = event.value
+    with Path(download.path()).open(encoding="utf-8", newline="") as source:
+        header, *rows = csv.reader(source)
+    expected_header = ["h", "k", "l", "two_theta_deg", "d_angstrom", "multiplicity", "relative_intensity_pct"]
+    actual = [tuple(map(float, row)) for row in rows]
+    expected = [(*peak["hkl"], peak["two_theta_deg"], peak["d_angstrom"],
+                 peak["multiplicity"], peak["relative_intensity"]) for peak in peaks]
+    case = "populated" if peaks else "empty"
+    record(checks, f"powder-peak-csv:{case}", download.suggested_filename == "powder-peak-groups.csv" and
+           header == expected_header and actual == expected)
+
+
 def check_powder_peak_probe(page: Any, checks: list[dict[str, Any]]) -> None:
     def powder_result(response: Any) -> bool:
         if not response.ok or not response.url.endswith("/api/scattering-tools"):
@@ -374,6 +391,7 @@ def check_powder_peak_probe(page: Any, checks: list[dict[str, Any]]) -> None:
                readout.inner_text() == expected["text"] and slider.get_attribute("aria-valuetext") == expected["label"] and
                marker.is_visible() and marker.get_attribute("cx") == stick.get_attribute("x2") and
                marker.get_attribute("cy") == stick.get_attribute("y2"))
+    check_powder_peak_csv(page, checks, peaks)
     overflow(page, checks, "powder-peak-probe")
 
     maximum = page.locator('[data-st-tool="powder"] [data-arg="two_theta_max_deg"]')
@@ -383,6 +401,7 @@ def check_powder_peak_probe(page: Any, checks: list[dict[str, Any]]) -> None:
     page.wait_for_function("document.querySelector('#st-output').dataset.tool === 'powder'")
     record(checks, "powder-peak-probe-empty-result", empty_result.value.json()["data"]["peaks"] == [] and
            slider.count() == 0 and page.locator("#st-export").is_enabled())
+    check_powder_peak_csv(page, checks, [])
     maximum.fill(previous)
     slider.wait_for(state="visible")
 
@@ -571,6 +590,8 @@ def exercise(page: Any, checks: list[dict[str, Any]], capture: Callable[[str], N
     page.locator("#tab-tools").click()
     page.locator("#st-tool").select_option("detector")
     page.locator("#sg-probe").wait_for(state="visible")
+    record(checks, "powder-peak-csv-cleared-after-switch",
+           page.get_by_role("button", name="Download peak groups CSV").count() == 0)
     page.wait_for_function("() => document.querySelector('#st-schematic').getAttribute('aria-busy') === 'false'")
     face = page.locator(".sg-detector-face").get_attribute("points")
     original_probe = page.locator("#sg-probe").get_attribute("aria-valuetext")
