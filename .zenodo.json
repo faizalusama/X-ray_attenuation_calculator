@@ -25,6 +25,8 @@
   ],
   "related_identifiers": [
     {"identifier": "10.1016/S0969-806X(01)00227-4", "relation": "references", "scheme": "doi", "resource_type": "publication-article"},
+    {"identifier": "10.18434/T4D01F", "relation": "references", "scheme": "doi", "resource_type": "dataset"},
+    {"identifier": "10.2172/1782721", "relation": "references", "scheme": "doi", "resource_type": "publication-report"},
     {"identifier": "10.5281/zenodo.23843930", "relation": "isNewVersionOf", "scheme": "doi", "resource_type": "software"}
   ]
 }

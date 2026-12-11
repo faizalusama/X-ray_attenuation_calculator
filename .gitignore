@@ -36,3 +36,7 @@ _snapshots/
 
 # Pyodide files kept between site builds by tools/build_web.py
 .pyodide-cache/
+
+# Interface audit output (tools/ui_audit.py, tools/workspace_ui_audit.py)
+ui-audit-report.json
+workspace-ui-audit-report.json

@@ -900,3 +900,29 @@ an owner action: no merge, Pages setting, tag, release or DOI change was made.
 - R3, after Zenodo mints the version DOI. Record it in CITATION.cff and the
   README, as #6 did for 1.0.1, then update the citation material in
   paper-2608.15675-corrections listed in HANDOFF_PR7.md.
+
+## Carry-over from superseded pull requests - 11 December 2026
+
+The 10 December record above said #7 already held everything useful from #2,
+#3 and #8. A line-by-line check showed that was too strong: their code is in
+#7, but some documentation and metadata were not. Carried over in this commit,
+so that #2, #3 and #8 can be closed:
+
+- Data credits for the bundled materials library: NIST SRD 126 and
+  PNNL-15870 Rev. 2 in THIRD_PARTY_NOTICES.md (from `interface-refresh`) and
+  as `references` in `.zenodo.json` (from #3). Both DOIs were re-resolved with
+  `tools/verify_doi.py` on 11 December 2026 (DataCite and Crossref). The
+  citation wording follows the datasets' own source records.
+- #2's README description of the reference-value tables, after checking each
+  statement against the current dashboard code and audits.
+- CONTRIBUTING.md pointers to AGENTS.md, asset stamps and both interface
+  audits, `.gitignore` entries for the audit reports, and CLAUDE.md (all from
+  `interface-refresh`; CLAUDE.md drops outdated machine notes).
+- Three findings from #8 and two follow-ups from #2, now in the backlog Queue.
+- The README no longer says all eleven plots open initially: a fresh
+  workspace has opened four since L2.
+
+Not carried over: the JOSS paper files of #3 and #4 under `paper/` and their
+paper workflow. They stay in #4 as separate submission work. #2's validation
+note describes its own branch and is superseded by the PR7 records above.
+No calculated number, test tolerance or reference value changed.
