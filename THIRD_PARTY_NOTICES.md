@@ -15,6 +15,17 @@ Plotly.js is vendored rather than loaded from a CDN so that the workbench runs
 with no network access after installation. Replacing it with a different
 version means replacing the accompanying licence text as well.
 
+## Browser version
+
+The site at https://faizalusama.github.io/X-ray_attenuation_calculator/ serves an unmodified XrayDB wheel and unmodified copies of the components below, taken from the official Pyodide release and checked against its published SHA-256 when the site is built. They are not stored in this repository. As with any website, GitHub Pages receives ordinary request information such as your IP address; the values you enter stay in your browser.
+
+| Component | Licence |
+|---|---|
+| Pyodide | MPL-2.0 |
+| NumPy, SciPy, SQLAlchemy *(Pyodide builds)* | As listed below |
+| typing_extensions | PSF-2.0 |
+| platformdirs | MIT |
+
 ## Runtime dependencies
 
 Installed from PyPI; not redistributed in this repository.
@@ -42,6 +53,17 @@ underlying data source, not only this tool, in published work.
   X-ray spectroscopic calculations.* Radiation Physics and Chemistry 63, 121–128.
   <https://doi.org/10.1016/S0969-806X(01)00227-4>
 - XrayDB: <https://xraypy.github.io/XrayDB/>
+
+The bundled materials library also contains factual composition and density
+data from two public U.S. Government scientific references. Their source
+records, retrieval hashes and caveats travel with every material entry.
+
+- Hubbell, J. H. & Seltzer, S. M. *Tables of X-Ray Mass Attenuation
+  Coefficients and Mass Energy-Absorption Coefficients*, NIST SRD 126.
+  <https://doi.org/10.18434/T4D01F>
+- Detwiler, R. S., McConn, R. J., Grimes, T. F., Upton, S. A. & Engel, E. J.
+  (2021). *Compendium of Material Composition Data for Radiation Transport
+  Modeling*, PNNL-15870 Rev. 2. <https://doi.org/10.2172/1782721>
 
 ## Prior work in `legacy/`
 
